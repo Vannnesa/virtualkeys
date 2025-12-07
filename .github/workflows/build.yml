@@ -3,8 +3,6 @@ name: Build VirtualKeysMod
 on:
   push:
     branches: [ main, master ]
-  pull_request:
-    branches: [ main, master ]
   workflow_dispatch:  # 允许手动触发
 
 jobs:
@@ -13,24 +11,12 @@ jobs:
     
     steps:
     - name: Checkout code
-      uses: actions/checkout@v3
+      uses: actions/checkout@v4
       
     - name: Setup .NET 7
-      uses: actions/setup-dotnet@v3
+      uses: actions/setup-dotnet@v4
       with:
         dotnet-version: '7.0.x'
-        
-    - name: Copy source files
-      run: |
-        # 创建必要的目录结构
-        mkdir -p src/
-        # 复制manifest.json（如果它不在src目录）
-        if (Test-Path "manifest.json") {
-            Copy-Item manifest.json src/
-        }
-        if (Test-Path "src/manifest.json") {
-            # 如果已经在src目录，不用做任何事情
-        }
         
     - name: Restore dependencies
       run: dotnet restore
@@ -38,76 +24,39 @@ jobs:
     - name: Build Release version
       run: dotnet build --configuration Release --no-restore
       
-    - name: Create mod package
+    - name: Create mod folder
       run: |
-        # 创建发布目录
-        $releaseDir = "VirtualKeysMod"
-        New-Item -ItemType Directory -Force -Path $releaseDir
+        # 创建mod文件夹
+        mkdir -p VirtualKeysMod
         
-        # 复制必要的文件
-        Copy-Item "src/manifest.json" -Destination $releaseDir/
-        Copy-Item "bin/VirtualKeysMod.dll" -Destination $releaseDir/
+        # 复制dll文件
+        Copy-Item bin/Release/net7.0/VirtualKeysMod.dll VirtualKeysMod/
         
-        # 创建配置文件示例
-        $configContent = @'
+        # 创建manifest.json
+        @'
 {
-  "PageUpButtonX": 20,
-  "PageUpButtonY": 200,
-  "PageDownButtonX": 20,
-  "PageDownButtonY": 280,
-  "ShowLabels": true,
-  "ShowOnlyInMenu": false
+    "Name": "VirtualKeysMod",
+    "Author": "YourName",
+    "Version": "1.0.0",
+    "Description": "Adds virtual PageUp/PageDown buttons for Android version",
+    "UniqueID": "YourName.VirtualKeysMod",
+    "EntryDll": "VirtualKeysMod.dll",
+    "MinimumApiVersion": "4.3.2",
+    "UpdateKeys": []
 }
-'@
-        $configContent | Out-File -FilePath "$releaseDir/config.json" -Encoding UTF8
-        
-        # 创建README文件
-        $readmeContent = @'
-# VirtualKeysMod for Stardew Valley Android
-
-## Description
-Adds virtual PageUp/PageDown buttons for Stardew Valley Android version.
-
-## Installation
-1. Install SMAPI 4.3.2.1 or later
-2. Copy the `VirtualKeysMod` folder to your `StardewValley/Mods` directory
-3. Launch the game
-
-## Configuration
-You can configure the button positions in the config.json file:
-- PageUpButtonX/Y: Coordinates for PageUp button
-- PageDownButtonX/Y: Coordinates for PageDown button
-- ShowLabels: Whether to show text labels on buttons
-- ShowOnlyInMenu: Show buttons only when menu is open
-
-Default positions:
-- PageUp: (20, 200)
-- PageDown: (20, 280)
-
-## Features
-- Virtual touch buttons for PageUp/PageDown
-- Works even when menu is open
-- Fully customizable positions
-- Support for both touch and physical buttons
-'@
-        $readmeContent | Out-File -FilePath "$releaseDir/README.txt" -Encoding UTF8
+'@ | Out-File -FilePath VirtualKeysMod/manifest.json -Encoding UTF8
         
     - name: Create ZIP archive
       run: |
-        Compress-Archive -Path "VirtualKeysMod/*" -DestinationPath "VirtualKeysMod.zip" -Force
+        Compress-Archive -Path VirtualKeysMod -DestinationPath VirtualKeysMod.zip
+        # 列出文件确认
+        dir VirtualKeysMod
+        dir VirtualKeysMod.zip
         
     - name: Upload artifact
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       with:
         name: VirtualKeysMod
         path: |
           VirtualKeysMod.zip
           VirtualKeysMod/
-        retention-days: 7
-        
-    - name: Create GitHub Release (on tag)
-      if: startsWith(github.ref, 'refs/tags/')
-      uses: softprops/action-gh-release@v1
-      with:
-        files: VirtualKeysMod.zip
-        generate_release_notes: true
