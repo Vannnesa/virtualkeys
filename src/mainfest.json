@@ -1,0 +1,10 @@
+{
+    "Name": "VirtualKeysMod",
+    "Author": "Vannesa",
+    "Version": "1.0.0",
+    "Description": "Adds virtual PageUp/PageDown buttons for Android version",
+    "UniqueID": "Vannesa.VirtualPgUP",
+    "EntryDll": "VirtualKeysMod.dll",
+    "MinimumApiVersion": "4.3.2",
+    "UpdateKeys": []
+}
